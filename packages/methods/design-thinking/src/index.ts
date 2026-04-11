@@ -1,0 +1,1 @@
+export { designThinkingManifest } from './manifest';
