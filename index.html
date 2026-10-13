@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini-Sales-System · Astrologische Beratung</title>
+<style>
+:root {
+  --navy: #0f1d36;
+  --navy2: #162444;
+  --gold: #c9a227;
+  --gold2: #e8b830;
+  --purple: #7c5cbf;
+  --bg: #f5f6fa;
+  --card: #ffffff;
+  --text: #1a2340;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --green: #16a34a;
+  --red: #dc2626;
+  --sidebar-w: 280px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
+
+/* SIDEBAR */
+#sidebar{width:var(--sidebar-w);background:var(--navy);color:#fff;position:fixed;top:0;left:0;height:100vh;overflow-y:auto;z-index:100;transition:transform .3s;display:flex;flex-direction:column}
+#sidebar-header{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,.1)}
+#sidebar-header h1{font-size:13px;font-weight:700;color:var(--gold);letter-spacing:.06em;text-transform:uppercase;line-height:1.4}
+#sidebar-header p{font-size:11px;color:rgba(255,255,255,.45);margin-top:4px}
+#progress-bar-wrap{padding:12px 18px;border-bottom:1px solid rgba(255,255,255,.08)}
+#progress-label{font-size:11px;color:rgba(255,255,255,.5);margin-bottom:6px}
+#progress-track{background:rgba(255,255,255,.12);border-radius:4px;height:5px;overflow:hidden}
+#progress-fill{background:var(--gold);height:100%;width:0%;transition:width .4s;border-radius:4px}
+#progress-pct{font-size:11px;color:var(--gold);margin-top:4px}
+nav{flex:1;padding:8px 0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 18px;cursor:pointer;font-size:13px;color:rgba(255,255,255,.7);transition:all .15s;border-left:3px solid transparent;line-height:1.35}
+.nav-item:hover{color:#fff;background:rgba(255,255,255,.06)}
+.nav-item.active{color:#fff;background:rgba(201,162,39,.12);border-left-color:var(--gold)}
+.nav-item.done .nav-num{background:var(--green);color:#fff}
+.nav-num{min-width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;transition:background .2s}
+.nav-item.active .nav-num{background:var(--gold);color:#000}
+#sidebar-footer{padding:14px 18px;border-top:1px solid rgba(255,255,255,.08)}
+#qref-btn{width:100%;background:var(--gold);color:#000;border:none;padding:9px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;transition:background .2s}
+#qref-btn:hover{background:var(--gold2)}
+
+/* MAIN */
+#main{margin-left:var(--sidebar-w);flex:1;min-height:100vh}
+#topbar{background:#fff;border-bottom:1px solid var(--border);padding:0 32px;height:56px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50}
+#menu-btn{display:none;background:none;border:none;cursor:pointer;padding:4px;color:var(--text)}
+#search-wrap{flex:1;max-width:400px;position:relative}
+#search{width:100%;padding:8px 14px 8px 38px;border:1.5px solid var(--border);border-radius:8px;font-size:14px;background:#f9fafb;outline:none;transition:border-color .2s}
+#search:focus{border-color:var(--gold);background:#fff}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px}
+#search-results{position:absolute;top:calc(100% + 6px);left:0;right:0;background:#fff;border:1.5px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.1);max-height:320px;overflow-y:auto;display:none;z-index:200}
+.sr-item{padding:10px 14px;cursor:pointer;border-bottom:1px solid var(--border);font-size:13px}
+.sr-item:last-child{border:none}
+.sr-item:hover{background:var(--bg)}
+.sr-title{font-weight:600;color:var(--text)}
+.sr-ctx{color:var(--muted);font-size:12px;margin-top:2px}
+.topbar-actions{margin-left:auto;display:flex;gap:8px}
+.tb-btn{background:none;border:1.5px solid var(--border);border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer;color:var(--text);transition:all .2s;display:flex;align-items:center;gap:6px}
+.tb-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* CONTENT */
+#content{padding:32px}
+.chapter{display:none;animation:fadeIn .3s ease}
+.chapter.visible{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.ch-header{margin-bottom:28px}
+.ch-num{font-size:12px;font-weight:700;color:var(--gold);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+.ch-title{font-size:28px;font-weight:800;color:var(--navy);line-height:1.2;margin-bottom:10px}
+.ch-subtitle{font-size:16px;color:var(--muted);line-height:1.5}
+.ch-done-btn{margin-top:16px;background:var(--navy);color:#fff;border:none;padding:9px 20px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;transition:background .2s;display:inline-flex;align-items:center;gap:7px}
+.ch-done-btn:hover{background:var(--navy2)}
+.ch-done-btn.done{background:var(--green)}
+
+/* CARDS */
+.card{background:var(--card);border-radius:14px;padding:24px;margin-bottom:20px;border:1.5px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.card h3{font-size:17px;font-weight:700;margin-bottom:12px;color:var(--navy)}
+.card h4{font-size:15px;font-weight:700;margin-bottom:10px;color:var(--navy)}
+.card p{font-size:14px;line-height:1.7;color:#374151;margin-bottom:10px}
+.card p:last-child{margin-bottom:0}
+.card ul{padding-left:20px;margin-bottom:10px}
+.card ul li{font-size:14px;line-height:1.7;color:#374151;margin-bottom:4px}
+.highlight{background:linear-gradient(135deg,#fff8e1,#fff3cd);border-left:4px solid var(--gold);padding:16px 18px;border-radius:0 10px 10px 0;margin:16px 0;font-size:14px;line-height:1.65}
+.highlight strong{color:var(--navy)}
+.tip{background:#f0fdf4;border-left:4px solid var(--green);padding:14px 16px;border-radius:0 8px 8px 0;margin:14px 0;font-size:13.5px;color:#15803d;line-height:1.6}
+.warning{background:#fef2f2;border-left:4px solid var(--red);padding:14px 16px;border-radius:0 8px 8px 0;margin:14px 0;font-size:13.5px;color:#991b1b;line-height:1.6}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:20px}
+
+/* PHASE CARDS */
+.phase-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin:20px 0}
+.phase-card{background:var(--card);border-radius:14px;padding:20px;border:2px solid var(--border);text-align:center;transition:all .2s;cursor:default}
+.phase-card:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.phase-num{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;margin:0 auto 12px;color:#fff}
+.phase-1 .phase-num{background:#6366f1}
+.phase-2 .phase-num{background:var(--purple)}
+.phase-3 .phase-num{background:var(--gold);color:#000}
+.phase-card h4{font-size:15px;font-weight:700;margin-bottom:6px;color:var(--navy)}
+.phase-card p{font-size:12.5px;color:var(--muted);line-height:1.5;margin:0}
+.phase-card .phase-time{font-size:11px;font-weight:700;color:var(--gold);margin-top:10px;text-transform:uppercase;letter-spacing:.05em}
+
+/* DIALOGUE */
+.dialogue{background:#f8f9ff;border-radius:12px;padding:20px;margin:16px 0;border:1.5px solid #e0e4f5}
+.dialogue-title{font-size:12px;font-weight:700;color:var(--purple);letter-spacing:.07em;text-transform:uppercase;margin-bottom:14px}
+.dlg-line{margin-bottom:12px;display:flex;gap:10px;align-items:flex-start}
+.dlg-speaker{min-width:80px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+.dlg-speaker.you{color:var(--navy)}
+.dlg-speaker.person{color:var(--purple)}
+.dlg-text{font-size:14px;line-height:1.6;color:#374151;flex:1;background:#fff;padding:10px 14px;border-radius:8px;border:1px solid #e5e7eb}
+.dlg-result{background:linear-gradient(135deg,#f0fdf4,#dcfce7);padding:10px 14px;border-radius:8px;font-size:13px;font-weight:600;color:var(--green);margin-top:6px}
+.dlg-line.hidden-answer .dlg-text{filter:blur(4px);user-select:none;cursor:pointer}
+.dlg-line.hidden-answer .dlg-text:hover{filter:blur(2px)}
+
+/* TABLES */
+.data-table{width:100%;border-collapse:collapse;font-size:13.5px;margin:16px 0}
+.data-table th{background:var(--navy);color:#fff;padding:10px 14px;text-align:left;font-size:12px;font-weight:700;letter-spacing:.04em}
+.data-table th:first-child{border-radius:8px 0 0 0}
+.data-table th:last-child{border-radius:0 8px 0 0}
+.data-table td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.55}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:#f9fafb}
+.data-table .tag{display:inline-block;background:#e0e7ff;color:#4338ca;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px}
+
+/* FLASHCARDS */
+.flashcard-deck{margin:20px 0}
+.flashcard-nav{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.flashcard-counter{font-size:13px;color:var(--muted)}
+.fc-btn{background:var(--navy);color:#fff;border:none;padding:8px 18px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;transition:background .2s}
+.fc-btn:hover{background:var(--navy2)}
+.fc-btn.secondary{background:#fff;color:var(--navy);border:1.5px solid var(--border)}
+.fc-btn.secondary:hover{border-color:var(--navy)}
+.flashcard{background:var(--card);border-radius:14px;padding:28px;border:2px solid var(--border);min-height:160px;cursor:pointer;transition:all .2s;text-align:center;position:relative}
+.flashcard:hover{border-color:var(--gold);box-shadow:0 4px 16px rgba(0,0,0,.08)}
+.flashcard .fc-front{font-size:15px;font-weight:600;color:var(--navy);line-height:1.5}
+.flashcard .fc-back{font-size:14px;color:#374151;line-height:1.65;display:none;margin-top:12px;padding-top:12px;border-top:1.5px solid var(--border)}
+.flashcard.flipped .fc-back{display:block}
+.flashcard .fc-hint{font-size:11px;color:var(--muted);position:absolute;bottom:12px;right:16px}
+
+/* COPY BUTTON */
+.copy-block{position:relative;margin:14px 0}
+.copy-block pre{background:#1e293b;color:#e2e8f0;padding:16px 18px;border-radius:10px;font-size:13px;line-height:1.65;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.copy-btn{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#e2e8f0;padding:4px 12px;border-radius:6px;font-size:11px;cursor:pointer;transition:background .2s}
+.copy-btn:hover{background:rgba(255,255,255,.2)}
+.copy-btn.copied{background:var(--green);border-color:var(--green)}
+
+/* TABS */
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:#f1f3f7;padding:4px;border-radius:10px}
+.tab-btn{flex:1;background:none;border:none;padding:8px 14px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted);transition:all .2s}
+.tab-btn.active{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.tab-content{display:none}
+.tab-content.active{display:block}
+
+/* PERSONALITY TYPES */
+.type-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.type-card{background:var(--card);border-radius:12px;padding:20px;border:2px solid var(--border);transition:all .2s}
+.type-card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.type-card.analytiker{border-top:4px solid #3b82f6}
+.type-card.harmoniker{border-top:4px solid #10b981}
+.type-card.driver{border-top:4px solid #ef4444}
+.type-card.expressiver{border-top:4px solid #f59e0b}
+.type-badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;margin-bottom:10px}
+.type-card.analytiker .type-badge{background:#dbeafe;color:#1d4ed8}
+.type-card.harmoniker .type-badge{background:#d1fae5;color:#065f46}
+.type-card.driver .type-badge{background:#fee2e2;color:#991b1b}
+.type-card.expressiver .type-badge{background:#fef3c7;color:#92400e}
+.type-card h4{font-size:15px;font-weight:700;margin-bottom:8px}
+.type-card p{font-size:13px;color:var(--muted);line-height:1.55;margin-bottom:8px}
+.type-card .best-close{font-size:12px;font-style:italic;color:var(--navy);background:var(--bg);padding:8px 10px;border-radius:6px}
+
+/* PIPELINE */
+.pipeline{display:flex;align-items:stretch;gap:0;margin:20px 0;overflow-x:auto;padding-bottom:8px}
+.pipeline-stage{background:var(--card);border:1.5px solid var(--border);flex:1;min-width:110px;padding:16px 12px;text-align:center;position:relative}
+.pipeline-stage:not(:last-child)::after{content:'→';position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--gold);font-size:18px;font-weight:900;z-index:1;background:var(--bg);padding:0 2px}
+.pipeline-stage:first-child{border-radius:10px 0 0 10px}
+.pipeline-stage:last-child{border-radius:0 10px 10px 0}
+.ps-num{font-size:22px;font-weight:900;color:var(--navy);line-height:1}
+.ps-label{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.3}
+.ps-pct{font-size:11px;font-weight:700;color:var(--green);margin-top:6px}
+
+/* ERROR TABLE */
+.err-table{width:100%;border-collapse:collapse;font-size:13px}
+.err-table th{background:#fef2f2;color:var(--red);padding:8px 12px;font-size:11px;text-align:left;font-weight:700}
+.err-table th:first-child{border-radius:8px 0 0 0}
+.err-table th:last-child{border-radius:0 8px 0 0}
+.err-table td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top;line-height:1.5}
+.err-table tr:last-child td{border-bottom:none}
+
+/* QUICK REF MODAL */
+#qref-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;overflow-y:auto;padding:20px}
+#qref-inner{background:#fff;max-width:680px;margin:auto;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+#qref-top{background:var(--navy);padding:20px 24px;display:flex;justify-content:space-between;align-items:center}
+#qref-top h2{color:#fff;font-size:18px}
+#qref-close{background:none;border:none;color:rgba(255,255,255,.7);font-size:22px;cursor:pointer;padding:4px}
+#qref-body{padding:24px}
+.qref-section{margin-bottom:20px}
+.qref-section h3{font-size:13px;font-weight:800;color:var(--gold);letter-spacing:.07em;text-transform:uppercase;margin-bottom:10px;border-bottom:1.5px solid var(--border);padding-bottom:6px}
+.qref-item{display:flex;gap:10px;margin-bottom:8px;align-items:flex-start}
+.qref-icon{font-size:14px;margin-top:1px}
+.qref-text{font-size:13.5px;color:var(--text);line-height:1.5}
+.qref-print-btn{display:block;width:100%;background:var(--navy);color:#fff;border:none;padding:11px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;margin-top:16px}
+
+/* FORMULA */
+.formula-steps{display:flex;flex-direction:column;gap:10px;margin:16px 0}
+.formula-step{display:flex;gap:14px;align-items:center;background:var(--card);padding:14px 18px;border-radius:10px;border:1.5px solid var(--border)}
+.fs-num{width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;flex-shrink:0}
+.fs-text{flex:1}
+.fs-title{font-size:14px;font-weight:700;color:var(--navy);margin-bottom:2px}
+.fs-desc{font-size:13px;color:var(--muted)}
+.fs-time{font-size:11px;font-weight:700;color:var(--gold);margin-top:4px}
+
+/* MINDSET */
+.mindset-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:16px 0}
+.mindset-card{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:12px;padding:18px}
+.mindset-card h4{color:var(--gold);font-size:14px;font-weight:700;margin-bottom:8px}
+.mindset-card p{font-size:13px;color:rgba(255,255,255,.8);line-height:1.6}
+
+/* FILTER */
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.filter-btn{background:#fff;border:1.5px solid var(--border);border-radius:20px;padding:5px 14px;font-size:12.5px;cursor:pointer;color:var(--muted);transition:all .2s;font-weight:600}
+.filter-btn:hover,.filter-btn.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+
+/* WEEK */
+.week-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px;margin:16px 0}
+.week-card{background:var(--card);border-radius:10px;padding:16px;border:1.5px solid var(--border)}
+.week-card h4{font-size:12px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.week-card p{font-size:13px;color:var(--text);line-height:1.55}
+.week-card .week-goal{font-size:12px;color:var(--muted);margin-top:6px;font-style:italic}
+
+/* RESPONSIVE */
+@media(max-width:900px){
+  :root{--sidebar-w:0px}
+  #sidebar{transform:translateX(-280px);width:280px}
+  #sidebar.open{transform:translateX(0)}
+  #main{margin-left:0}
+  #menu-btn{display:block}
+  .phase-grid,.grid2,.grid3,.type-grid,.mindset-grid,.week-grid{grid-template-columns:1fr 1fr}
+  .pipeline{flex-wrap:wrap;gap:8px}
+  .pipeline-stage{min-width:140px;border-radius:8px!important;flex:0 0 calc(33% - 4px)}
+  .pipeline-stage::after{display:none}
+}
+@media(max-width:600px){
+  .phase-grid,.grid2,.grid3,.type-grid,.mindset-grid,.week-grid{grid-template-columns:1fr}
+  #content{padding:16px}
+  .ch-title{font-size:22px}
+  .data-table{display:block;overflow-x:auto}
+}
+#overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:90}
+#overlay.show{display:block}
+@media print{
+  #sidebar,#topbar{display:none}
+  #main{margin-left:0}
+  .chapter{display:block!important;page-break-after:always}
+}
+</style>
+</head>
+<body>
+<div id="overlay" onclick="toggleSidebar()"></div>
+<aside id="sidebar">
+  <div id="sidebar-header">
+    <h1>Mini-Sales-System</h1>
+    <p>Astrologische Beratung · Chris Voss</p>
+  </div>
+  <div id="progress-bar-wrap">
+    <div id="progress-label">Lernfortschritt</div>
+    <div id="progress-track"><div id="progress-fill"></div></div>
+    <div id="progress-pct">0 von 16 Kapiteln</div>
+  </div>
+  <nav id="nav"></nav>
+  <div id="sidebar-footer">
+    <button id="qref-btn" onclick="openQref()">⚡ Schnellreferenz</button>
+  </div>
+</aside>
+<div id="main">
+  <div id="topbar">
+    <button id="menu-btn" onclick="toggleSidebar()">☰</button>
+    <div id="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input id="search" type="text" placeholder="Suchen…" oninput="handleSearch(this.value)" onblur="setTimeout(()=>closeSearch(),200)">
+      <div id="search-results"></div>
+    </div>
+    <div class="topbar-actions">
+      <button class="tb-btn" onclick="openQref()">📋 Referenz</button>
+      <button class="tb-btn" onclick="startFlashcards()">🃏 Flashcards</button>
+    </div>
+  </div>
+  <div id="content"></div>
+</div>
+<div id="qref-modal">
+  <div id="qref-inner">
+    <div id="qref-top">
+      <h2>⚡ Schnellreferenz-Karte</h2>
+      <button id="qref-close" onclick="closeQref()">✕</button>
+    </div>
+    <div id="qref-body">
+      <div class="qref-section"><h3>🎯 Ziel: Kontaktdaten + Interesse (3–5 Min.)</h3></div>
+      <div class="qref-section">
+        <h3>Phase 1 – Emotionale Brücke (30–60 Sek.)</h3>
+        <div class="qref-item"><span class="qref-icon">🪞</span><span class="qref-text"><strong>Spiegeln:</strong> Letzte 1–3 Worte wiederholen + "?"</span></div>
+        <div class="qref-item"><span class="qref-icon">🎤</span><span class="qref-text"><strong>Late-Night-Voice:</strong> Ruhig, tief, langsam, Stimme abwärts</span></div>
+        <div class="qref-item"><span class="qref-icon">🏷</span><span class="qref-text"><strong>Label:</strong> "Es klingt/scheint/wirkt, als ob…"</span></div>
+      </div>
+      <div class="qref-section">
+        <h3>Phase 2 – Neugier wecken (1–2 Min.)</h3>
+        <div class="qref-item"><span class="qref-icon">❓</span><span class="qref-text"><strong>Kalibrierte Fragen:</strong> "Was…" / "Wie…" – niemals "Warum"</span></div>
+        <div class="qref-item"><span class="qref-icon">🛡</span><span class="qref-text"><strong>Accusation Audit:</strong> Einwände selbst zuerst benennen</span></div>
+        <div class="qref-item"><span class="qref-icon">⚓</span><span class="qref-text"><strong>Anker:</strong> "Persönlichkeitsanalyse – nicht Horoskop-Kolumne"</span></div>
+      </div>
+      <div class="qref-section">
+        <h3>Phase 3 – Close (30–60 Sek.)</h3>
+        <div class="qref-item"><span class="qref-icon">🚫</span><span class="qref-text"><strong>Nein-Close:</strong> "Wäre es völlig daneben, wenn…?"</span></div>
+        <div class="qref-item"><span class="qref-icon">🎁</span><span class="qref-text"><strong>Wert anbieten:</strong> "Ich schick dir 3 Dinge kostenlos"</span></div>
+        <div class="qref-item"><span class="qref-icon">🚪</span><span class="qref-text"><strong>Tür offen:</strong> "Falls nicht – kein Problem"</span></div>
+      </div>
+      <div class="qref-section">
+        <h3>Follow-up (innerhalb 24 Std.)</h3>
+        <div class="qref-item"><span class="qref-icon">1️⃣</span><span class="qref-text"><strong>Touch 1:</strong> 3 Insights + Frage "Trifft das zu?"</span></div>
+        <div class="qref-item"><span class="qref-icon">2️⃣</span><span class="qref-text"><strong>Touch 2:</strong> Aktueller Transit + Termin-Angebot (3–5 Tage)</span></div>
+        <div class="qref-item"><span class="qref-icon">3️⃣</span><span class="qref-text"><strong>Touch 3:</strong> Respektvoller Abschluss + offene Tür (7–10 Tage)</span></div>
+      </div>
+      <div class="qref-section">
+        <h3>🧠 Merkssätze</h3>
+        <div class="qref-item"><span class="qref-icon">✦</span><span class="qref-text">Nicht überzeugen – verstehen.</span></div>
+        <div class="qref-item"><span class="qref-icon">✦</span><span class="qref-text">Nicht präsentieren – fragen.</span></div>
+        <div class="qref-item"><span class="qref-icon">✦</span><span class="qref-text">Nicht pushen – anziehen.</span></div>
+        <div class="qref-item"><span class="qref-icon">✦</span><span class="qref-text">"That's right!" = Grünes Licht für den Close.</span></div>
+        <div class="qref-item"><span class="qref-icon">✦</span><span class="qref-text">80 % des Geschäfts passiert im Follow-up.</span></div>
+      </div>
+      <div class="qref-section">
+        <h3>📋 Vor jedem Gespräch (30-Sek.-Check)</h3>
+        <div class="qref-item"><span class="qref-icon">☐</span><span class="qref-text">Mindset: Neugier, nicht Agenda</span></div>
+        <div class="qref-item"><span class="qref-icon">☐</span><span class="qref-text">Stimme: Ruhig, tief, entspannt</span></div>
+        <div class="qref-item"><span class="qref-icon">☐</span><span class="qref-text">Körper: Offen, zugewandt, Augenkontakt</span></div>
+        <div class="qref-item"><span class="qref-icon">☐</span><span class="qref-text">Ziel: Verstehen, nicht verkaufen</span></div>
+        <div class="qref-item"><span class="qref-icon">☐</span><span class="qref-text">Backup: 2–3 Transformation Stories parat</span></div>
+      </div>
+      <button class="qref-print-btn" onclick="window.print()">🖨 Drucken / Speichern</button>
+    </div>
+  </div>
+</div>
+<script>
+const CHAPTERS=[{num:1,title:"Einführung & Philosophie",sub:"Warum Astrologie-Vertrieb anders funktioniert",content:`<div class="card"><h3>Chris Voss & die emotionale Ebene</h3><p>Chris Voss entwickelte als ehemaliger Lead International Kidnapping Negotiator des FBI Techniken, die auf <strong>Psychologie statt Logik</strong> setzen. Was für Geiselnahmen gilt, lässt sich verblüffend gut auf den Vertrieb übertragen.</p><p>Astrologie ist ein <strong>zutiefst emotionales Thema</strong>. Die meisten Menschen suchen nicht nach Fakten – sie suchen nach <em>Klarheit, Orientierung und Selbsterkenntnis</em>.</p></div><div class="grid3"><div class="card"><h4>Nicht überzeugen</h4><p>Sondern den Gesprächspartner <strong>sich selbst überzeugen lassen</strong>.</p></div><div class="card"><h4>Nicht präsentieren</h4><p>Sondern <strong>Neugier wecken</strong> durch intelligente Fragen und gezielte Informationslücken.</p></div><div class="card"><h4>Nicht pushen</h4><p>Sondern <strong>emotionale Resonanz</strong> erzeugen. Menschen kaufen nicht, weil du sie überredest.</p></div></div><div class="highlight"><strong>Kernprinzip:</strong> Du bist kein Verkäufer. Du bist ein <strong>aufmerksamer Gesprächspartner</strong>, der zufällig ein Werkzeug kennt, das bei genau dem Problem helfen könnte, das die Person gerade beschrieben hat.</div>`},{num:2,title:"Die psychologische Grundlage",sub:"Neurowissenschaft hinter den Techniken",content:`<div class="grid2"><div class="card"><h3>Das limbische System</h3><p><strong>Entscheidungen werden emotional getroffen und rational nachbegründet.</strong> Das limbische System reagiert schneller als der präfrontale Kortex. Versuche nie, mit Argumenten zu überzeugen – der Skepsis-Filter ist bereits aktiv.</p></div><div class="card"><h3>Spiegelneuronen & Rapport</h3><p>Wenn du die Worte spiegelst, aktivierst du Spiegelneuronen: das Gehirn interpretiert das als <em>"Diese Person ist wie ich."</em> Das erzeugt <strong>unbewussten Rapport in Sekunden</strong>.</p></div></div><div class="card"><h3>Affect Labeling: Die Amygdala beruhigen</h3><p>Studien der UCLA belegen: Wenn eine Emotion <strong>benannt</strong> wird, reduziert sich die Aktivität der Amygdala um bis zu 50 %. Die Person fühlt sich verstanden, die emotionale Intensität sinkt, die Offenheit steigt.</p><div class="highlight">Wenn du sagst <strong>"Es klingt, als wärst du gerade an einem Wendepunkt"</strong> – passieren drei Dinge gleichzeitig: Vertrauen steigt, Abwehr sinkt, Lösungsbereitschaft steigt.</div></div><div class="grid2"><div class="card"><h3>Reaktanz-Theorie</h3><p>Wenn Menschen ihre Wahlfreiheit eingeschränkt fühlen, tun sie <strong>genau das Gegenteil</strong>. Deshalb funktioniert Voss' „Nein“-Orientierung so gut – sie gibt Kontrolle zurück.</p></div><div class="card"><h3>Mere-Exposure-Effekt</h3><p>Je öfter wir mit etwas in Kontakt kommen, desto positiver bewerten wir es. Jeder Follow-up-Kontakt verstärkt die positive Assoziation mit dir.</p></div></div>`},{num:3,title:"Mindset & innere Haltung",sub:"Dein Fundament vor jedem Gespräch",content:`<div class="mindset-grid"><div class="mindset-card"><h4>Grundhaltung 1: Berater, nicht Verkäufer</h4><p>Du bietest etwas an, das Menschen wirklich helfen kann. Wie ein Arzt, der sagt: "Ich kenne da etwas, das helfen könnte."</p></div><div class="mindset-card"><h4>Grundhaltung 2: Jedes "Nein" ist ein Geschenk</h4><p>Ein klares "Nein" spart Zeit und Energie. Fokussiere dich auf die Menschen, die resonieren.</p></div><div class="mindset-card"><h4>Grundhaltung 3: Neugier statt Agenda</h4><p>Nicht: "Wie kann ich diese Person gewinnen?" Sondern: "Was bewegt diesen Menschen gerade wirklich?"</p></div><div class="mindset-card"><h4>Grundhaltung 4: Abundant Thinking</h4><p>Du triffst jede Woche viele Menschen. Kein einzelnes Gespräch ist alles oder nichts.</p></div></div><div class="tip"><strong>Übung vor dem Rausgehen (2 Minuten):</strong><br>Atme tief. Sag dir: "Ich bin neugierig auf die Menschen, die ich heute treffe. Ich habe etwas Wertvolles anzubieten. Ob sie es annehmen, liegt bei ihnen – und das ist völlig okay."</div>`},{num:4,title:"Das System im Überblick",sub:"Die 3 Phasen auf einen Blick",content:`<div class="phase-grid"><div class="phase-card phase-1"><div class="phase-num">1</div><h4>Emotionale Brücke</h4><p>Vertrauen & Rapport aufbauen; Person zum Reden bringen</p><p style="margin-top:8px;font-size:12px;color:#6366f1"><strong>Techniken:</strong> Spiegeln · Late-Night-FM-Voice · Labeling</p><div class="phase-time">30–60 Sekunden</div></div><div class="phase-card phase-2"><div class="phase-num">2</div><h4>Neugier entfachen</h4><p>Bedarf wecken; Astrologie als Lösung positionieren</p><p style="margin-top:8px;font-size:12px;color:var(--purple)"><strong>Techniken:</strong> Kalibrierte Fragen · Accusation Audit · Anker</p><div class="phase-time">1–2 Minuten</div></div><div class="phase-card phase-3"><div class="phase-num">3</div><h4>Kontaktdaten sichern</h4><p>Nummer / Mail erhalten; Follow-up-Anlass schaffen</p><p style="margin-top:8px;font-size:12px;color:#b45309"><strong>Techniken:</strong> "Nein"-Orientierung · Strategische Closes · Wert</p><div class="phase-time">1–2 Minuten</div></div></div><div class="tip">Die Phasen müssen nicht starr nacheinander ablaufen. Die Struktur dient als <strong>Orientierung</strong>, nicht als Skript.</div><table class="data-table"><thead><tr><th>Phase</th><th>Ziel</th><th>Techniken</th><th>Dauer</th></tr></thead><tbody><tr><td><strong>Phase 1</strong></td><td>Vertrauen & Rapport</td><td>Spiegeln, Late-Night-Voice, Labeling</td><td>30–60 Sek.</td></tr><tr><td><strong>Phase 2</strong></td><td>Neugier wecken</td><td>Kalibrierte Fragen, Accusation Audit, Anker</td><td>1–2 Min.</td></tr><tr><td><strong>Phase 3</strong></td><td>Kontaktdaten</td><td>"Nein"-Orientierung, strategische Closes</td><td>1–2 Min.</td></tr></tbody></table>`},{num:5,title:"Phase 1: Emotionale Brücke bauen",sub:"Spiegeln, Late-Night-Voice, Labeling",content:`<div class="tabs"><button class="tab-btn active" onclick="switchTab(this,'spiegeln')">Spiegeln</button><button class="tab-btn" onclick="switchTab(this,'labeling')">Labeling</button><button class="tab-btn" onclick="switchTab(this,'dialoge1')">Dialoge</button></div><div id="tab-spiegeln" class="tab-content active"><div class="card"><h3>Spiegeln + Late-Night-FM-Voice</h3><p>Die letzten <strong>1–3 Worte</strong> des Gegenübers wiederholen – mit fragender Intonation.</p><div class="grid3"><div class="card" style="background:#f0f4ff"><h4>Wort-Spiegel</h4><p>Exakt die letzten 1–3 Worte<br><em>"…total gestresst?"</em></p></div><div class="card" style="background:#f0f4ff"><h4>Sinn-Spiegel</h4><p>Den Kern in eigenen Worten<br><em>"Du fühlst dich unter Druck?"</em></p></div><div class="card" style="background:#f0f4ff"><h4>Emotions-Spiegel</h4><p>Die Emotion dahinter<br><em>"Das frustriert dich?"</em></p></div></div></div><div class="card"><h3>Die Late-Night-FM-Voice</h3><ul><li>20 % langsamer sprechen als normal</li><li>Stimme am Satzende leicht absenken</li><li>Bewusste Pausen: 2–3 Sekunden Stille</li><li>Vor dem Sprechen tief durch die Nase atmen</li></ul></div></div><div id="tab-labeling" class="tab-content"><div class="card"><h3>Labeling – Gefühle benennen</h3><p>Formuliere die Emotion mit <strong>"Es klingt/scheint/wirkt, als ob…"</strong>. Vermeide "Ich denke, dass du…"</p></div><div class="tip"><strong>Profi-Tipp:</strong> Ein leicht falsches Label erzeugt oft mehr Öffnung als ein perfektes.</div><table class="data-table"><thead><tr><th>Thema der Person</th><th>Label-Formulierung</th></tr></thead><tbody><tr><td>Berufliche Unsicherheit</td><td>"Es klingt, als würdest du gerade nach Klarheit über deinen nächsten Schritt suchen."</td></tr><tr><td>Beziehungsprobleme</td><td>"Es scheint, als würdest du dich in der Beziehung gerade etwas verloren fühlen."</td></tr><tr><td>Stress / Überforderung</td><td>"Es wirkt, als ob du das Gefühl hast, dass dir alles über den Kopf wächst."</td></tr><tr><td>Sinnsuche / Lebenskrise</td><td>"Es fühlt sich an, als ob du eine Antwort auf eine Frage suchst, die du noch nicht formulieren kannst."</td></tr><tr><td>Langeweile / Stagnation</td><td>"Es scheint, als hättest du das Gefühl, nicht in deiner vollen Kraft zu sein."</td></tr><tr><td>Veränderungswunsch</td><td>"Es wirkt, als ob du bereit für eine Veränderung bist, aber unsicher über den richtigen Zeitpunkt."</td></tr><tr><td>Gesundheitliche Sorgen</td><td>"Es klingt, als würdest du nach einem tieferen Verständnis suchen, was dein Körper dir sagen will."</td></tr><tr><td>Finanzielle Sorgen</td><td>"Es wirkt, als würdest du nach einem Weg suchen, der dir mehr Sicherheit gibt."</td></tr></tbody></table></div><div id="tab-dialoge1" class="tab-content"><p style="font-size:13px;color:var(--muted);margin-bottom:16px">Klicke auf eine Zeile, um sie zu verbergen (Selbsttest).</p><div class="dialogue"><div class="dialogue-title">Beim Networking-Event</div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Ich bin gerade total gestresst mit dem neuen Projekt.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">…total gestresst? (spiegelnd, ruhige Stimme)</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Ja, ich muss drei Deadlines gleichzeitig managen, und mein Team ist unterbesetzt.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Es klingt, als wäre der Druck gerade ziemlich hoch. (Label)</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Absolut! Ich weiß gar nicht mehr, wo mir der Kopf steht.</span></div><div class="dlg-result">✓ Jetzt hast du emotionale Tiefe. Perfekter Moment für den Übergang zur Astrologie.</div></div><div class="dialogue"><div class="dialogue-title">Auf einer Geburtstagsfeier</div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Dieses Jahr läuft irgendwie alles schief.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">…alles schief?</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Ja, erst der Umzug, dann meine Beziehung, jetzt auch noch Ärger auf der Arbeit.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Es klingt, als würde sich gerade alles gleichzeitig stapeln.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Ja, als ob das Universum mich testen will. (Lacht)</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">(Lächelnd) Funny, dass du das sagst. Genau mit solchen Phasen beschäftige ich mich beruflich.</span></div><div class="dlg-result">✓ Organischer Übergang – die Person hat selbst die Brücke gebaut.</div></div></div>`},{num:6,title:"Phase 2: Neugier entfachen",sub:"Kalibrierte Fragen & Accusation Audit",content:`<div class="tabs"><button class="tab-btn active" onclick="switchTab(this,'kfragen')">Kalibrierte Fragen</button><button class="tab-btn" onclick="switchTab(this,'accusation')">Accusation Audit</button><button class="tab-btn" onclick="switchTab(this,'dialoge2')">Dialoge</button></div><div id="tab-kfragen" class="tab-content active"><div class="card"><h3>Was sind kalibrierte Fragen?</h3><p>Offene Fragen, die mit <strong>"Wie"</strong> oder <strong>"Was"</strong> beginnen – niemals "Warum" (wirkt anklagend).</p></div><div class="filter-bar" id="question-filters"><button class="filter-btn active" onclick="filterQuestions('all',this)">Alle</button><button class="filter-btn" onclick="filterQuestions('karriere',this)">Karriere</button><button class="filter-btn" onclick="filterQuestions('beziehung',this)">Beziehung</button><button class="filter-btn" onclick="filterQuestions('selbst',this)">Selbsterkenntnis</button><button class="filter-btn" onclick="filterQuestions('timing',this)">Timing</button><button class="filter-btn" onclick="filterQuestions('familie',this)">Familie</button></div><table class="data-table" id="questions-table"><thead><tr><th>Bereich</th><th>Kalibrierte Frage</th></tr></thead><tbody><tr data-cat="karriere"><td><span class="tag">Karriere</span></td><td>"Wie würde es sich anfühlen, wenn du endlich verstehst, warum bestimmte Muster in deinem Berufsleben immer wiederkehren?"</td></tr><tr data-cat="beziehung"><td><span class="tag">Beziehung</span></td><td>"Was würde sich zwischen euch verändern, wenn ihr eure grundlegenden Bedürfnisse wirklich verstehen würdet?"</td></tr><tr data-cat="timing"><td><span class="tag">Timing</span></td><td>"Wie würde es deine Entscheidungen beeinflussen, wenn du wüsst, wann der optimale Zeitpunkt für Veränderungen ist?"</td></tr><tr data-cat="timing"><td><span class="tag">Energie</span></td><td>"Was würde sich für dich ändern, wenn du wüsst, welche Energien gerade am stärksten in deinem Leben wirken?"</td></tr><tr data-cat="selbst"><td><span class="tag">Selbsterkenntnis</span></td><td>"Was ist das Wichtigste, das du über dich selbst wissen möchtest?"</td></tr><tr data-cat="selbst"><td><span class="tag">Blockaden</span></td><td>"Wie wäre es, wenn du herausfinden könntest, was dich unbewusst zurückhalt?"</td></tr><tr data-cat="timing"><td><span class="tag">Lebensphase</span></td><td>"Was wäre, wenn die Phase, in der du gerade steckst, tatsächlich einen tieferen Sinn hat?"</td></tr><tr data-cat="familie"><td><span class="tag">Familie</span></td><td>"Was würdest du tun, wenn du genau wüsst, wie du am besten mit deinem Kind / deinen Eltern umgehen kannst?"</td></tr><tr data-cat="karriere"><td><span class="tag">Karriere</span></td><td>"Was glaubst du, was dir in so einer Phase wirklich helfen würde?"</td></tr><tr data-cat="selbst"><td><span class="tag">Selbsterkenntnis</span></td><td>"Wie würde es sich für dich anfühlen, wenn du genau wüsst, welche Talente du noch nicht voll ausschöpfst?"</td></tr></tbody></table></div><div id="tab-accusation" class="tab-content"><div class="card"><h3>Was ist ein Accusation Audit?</h3><p>Du sprichst <strong>selbst</strong> alle negativen Gedanken aus, die dein Gegenüber haben könnte – <em>bevor</em> sie geäußert werden. Das nimmt Einwänden die emotionale Ladung und baut Vertrauen auf.</p></div><table class="data-table"><thead><tr><th>Vermuteter Einwand</th><th>Dein Accusation Audit</th></tr></thead><tbody><tr><td>"Das ist Esoterik-Unsinn"</td><td>"Ich weiß genau, wie das klingt. Die meisten denken sofort an Kristalle und Räuchersthäbchen. Ich bin da ganz bei dir."</td></tr><tr><td>"Ich glaube nicht an Astrologie"</td><td>"Du musst auch nicht daran 'glauben'. Es geht nicht um Glauben, sondern um ein Werkzeug zur Selbstreflexion."</td></tr><tr><td>"Das ist mir zu abstrakt"</td><td>"Du denkst wahrscheinlich: 'Das ist mir zu abstrakt, ich brauche konkrete Antworten.' Genau die gibt eine Chart-Analyse."</td></tr><tr><td>"Ich bin zu rational dafür"</td><td>"Vielleicht denkst du: 'Ich bin zu rational für sowas.' Genau deshalb könnte es spannend sein – die Muster sind überraschend logisch."</td></tr><tr><td>"Das ist bestimmt teuer"</td><td>"Du fragst dich vermutlich, was so etwas kostet. Erstmal zeige ich dir kostenlos, was da drin steckt."</td></tr><tr><td>"Das bringt doch nichts"</td><td>"Du fragst dich bestimmt: 'Wie soll mir das bei meinem konkreten Problem helfen?' Berechtigte Frage."</td></tr></tbody></table></div><div id="tab-dialoge2" class="tab-content"><div class="dialogue"><div class="dialogue-title">Übergang zur Astrologie (Beruflich)</div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Was glaubst du, was dir in so einer Phase wirklich helfen würde?</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Hmm… ich bräuchte wahrscheinlich mehr Klarheit darüber, wo meine Stärken liegen.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Wie würde es sich für dich anfühlen, wenn du genau wüsst, welche Talente du noch nicht voll ausschöpfst?</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Das wäre großartig! Aber woher soll ich das wissen?</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Genau dafür nutze ich Astrologie. Nicht das Horoskop aus der Zeitung – sondern eine präzise Analyse deiner Geburtskonstellation. Wie ein psychologisches Profil, nur mit einem anderen Werkzeug.</span></div><div class="dlg-result">✓ Vom konkreten Bedürfnis zur Lösung – ohne Druck.</div></div></div>`},{num:7,title:"Phase 3: Kontaktdaten sichern",sub:"Die Macht des 'Nein' & strategische Closes",content:`<div class="card"><h3>Warum "Nein" besser ist als "Ja"</h3><p><strong>"Ja"</strong> erzeugt Druck → Rückzug → falsches Ja</p><p><strong>"Nein"</strong> erzeugt Sicherheit → Öffnung → echtes Engagement</p><div class="tip">Formuliere deine Fragen so, dass ein "Nein" dir das gewünschte Ergebnis gibt: <strong>"Wäre es völlig daneben, wenn…?"</strong></div></div><div class="flashcard-deck" id="closes-deck"><h3 style="font-size:17px;font-weight:700;margin-bottom:14px;color:var(--navy)">Nein-orientierte Closes – Flashcard-Training</h3><div class="flashcard-nav"><button class="fc-btn secondary" onclick="prevCard('closes')">← Zurück</button><span class="flashcard-counter" id="closes-counter">1 / 6</span><button class="fc-btn" onclick="nextCard('closes')">Weiter →</button></div><div class="flashcard" id="closes-card" onclick="flipCard('closes')"><div class="fc-front" id="closes-front"></div><div class="fc-back" id="closes-back"></div><span class="fc-hint">Klicken zum Aufdecken</span></div></div><div class="card" style="margin-top:20px"><h3>Alle Closes auf einen Blick</h3><ul><li>"Wäre es total unangebracht, wenn ich dir eine kostenlose Mini-Analyse schicke?"</li><li>"Hast du etwas dagegen, wenn ich dir in ein paar Tagen eine Nachricht schreibe?"</li><li>"Würde es dich stören, wenn ich dir ein paar Impulse schicke?"</li><li>"Wäre es zu aufdringlich, wenn wir einen 15-Minuten-Termin machen?"</li><li>"Ist es zu viel verlangt, wenn du mir dein Geburtsdatum gibst – nur für eine schnelle Einschätzung?"</li><li>"Wäre es verrückt, wenn ich dir zeige, was ich in 3 Minuten über dich herausfinden kann?"</li></ul></div><div class="dialogue"><div class="dialogue-title">"That's right"-Moment vor dem Close</div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Also wenn ich dich richtig verstehe: Du bist seit fünf Jahren im gleichen Job, du spürst, dass du eigentlich mehr kannst, aber du weißt nicht, in welche Richtung – und das zieht dich runter.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Ja, genau das ist es!</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">(Pause) Genau dafür gibt es ein Werkzeug. Wäre es okay, wenn ich dir mal zeige, was dein Geburts-Chart über deine berufliche Ausrichtung sagt?</span></div><div class="dlg-result">✓ Nach einem "That's right"-Moment ist die Bereitschaft für den nächsten Schritt am höchsten.</div></div>`},{num:8,title:"Situationsangepasste Komplett-Skripte",sub:"5 fertige Gesprächsleitfäden",content:`<div class="tabs"><button class="tab-btn active" onclick="switchTab(this,'s1')">Networking</button><button class="tab-btn" onclick="switchTab(this,'s2')">Party</button><button class="tab-btn" onclick="switchTab(this,'s3')">Fitness</button><button class="tab-btn" onclick="switchTab(this,'s4')">Eltern</button><button class="tab-btn" onclick="switchTab(this,'s5')">Zufällig</button></div><div id="tab-s1" class="tab-content active"><div class="card"><h3>Business-Networking-Event (5 Minuten)</h3><p style="font-size:12px;color:var(--muted);margin-bottom:16px">Klicke auf eine Zeile, um sie zu verbergen (Selbsttest)</p><div class="dialogue" style="background:#fff"><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Und, was machst du beruflich?</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Ich helfe Menschen, ihre Entscheidungen mit mehr Klarheit zu treffen – durch astrologische Beratung.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">(skeptisch) Ach, Astrologie…</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">…Astrologie? (Spiegeln)</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Ja, ich lese manchmal Horoskope, aber ich bin nicht sicher, ob ich da wirklich dran glaube.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Völlig verständlich. Wenn ich "Astrologie" sage, denken die meisten an die Sternzeichen-Kolumne. Das ist auch nicht das, was ich meine. Wäre es okay, wenn ich dir kurz den Unterschied erkläre?</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">(Label) Es wirkt, als ob du offen dafür wärst, wenn es eine logische Grundlage hat.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Was würde sich für dich ändern, wenn du genau wüsst, welche Talente du noch nicht voll ausschöpfst?</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Ja, genau das ist es! (That's right!)</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Wäre es völlig daneben, wenn ich dir eine Mini-Analyse zu deinem Geburtsdatum schicke – kostenlos, kein Haken?</span></div><div class="dlg-result">✓ Kontaktdaten ✓ | Vertrauen ✓ | Follow-up-Anlass ✓</div></div></div></div><div id="tab-s2" class="tab-content"><div class="card"><h3>Lockeres Gespräch auf einer Party (3 Minuten)</h3><div class="dialogue" style="background:#fff"><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Dieses Jahr läuft irgendwie alles schief bei mir.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">…alles schief?</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Ja, erst der Umzug, dann Stress in der Beziehung, jetzt auch noch Ärger auf der Arbeit.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Es klingt, als würde sich gerade alles gleichzeitig stapeln.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Ja, als ob das Universum mich testen will.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">(Lächelt) Funny, dass du das sagst. Ich beschäftige mich beruflich genau mit solchen Phasen.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Wäre es okay, wenn ich dir die nächsten Tage eine kurze Analyse schicke? Kostet dich nichts.</span></div><div class="dlg-result">✓ Kontaktdaten ✓ – die Person hat die Brücke selbst gebaut.</div></div></div></div><div id="tab-s3" class="tab-content"><div class="card"><h3>Im Fitnessstudio / Sportverein (3 Minuten)</h3><div class="dialogue" style="background:#fff"><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Ich schlafe momentan so schlecht, das zieht mein ganzes Training runter.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">…so schlecht?</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Ja, ich wache nachts immer wieder auf. Ich grüble zu viel.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Es wirkt, als ob dich irgendetwas nicht loslässt. Was wäre, wenn du herausfinden könntest, was genau in dir gerade so aktiv ist?</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Würde es dich stören, wenn ich dir mal ein paar Sachen schicke, die ich bei deinem Geburtsdatum sehe?</span></div><div class="dlg-result">✓ Kontaktdaten ✓ – über ein Alltagsproblem ins Thema geführt.</div></div></div></div><div id="tab-s4" class="tab-content"><div class="card"><h3>Elterntreffen / Schule / Kita (4 Minuten)</h3><div class="dialogue" style="background:#fff"><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Mein Sohn ist gerade in so einer schwierigen Phase. Alles ist ein Kampf.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">…alles ein Kampf?</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Es klingt, als würdest du dich manchmal fragen, ob du irgendwas falsch machst.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Ich arbeite mit Geburts-Charts – auch für Kinder und Familien. Wäre es okay, wenn ich dir mal eine Mini-Analyse für deinen Sohn schicke?</span></div><div class="dlg-result">✓ Kontaktdaten ✓ – über das Kind als Türöffner.</div></div></div></div><div id="tab-s5" class="tab-content"><div class="card"><h3>Zufällige Begegnung (2–3 Min.)</h3><div class="dialogue" style="background:#fff"><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Ich muss mich gerade zwischen zwei Jobangeboten entscheiden, und ich weiß einfach nicht, was richtig ist.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Es klingt, als hättest du Angst, die falsche Entscheidung zu treffen.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Genau das ist es!</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">(Accusation Audit) Astrologische Persönlichkeitsanalyse. Bevor du jetzt denkst "Esoterik-Spinner"… es geht um Musteranalyse, nicht um Kaffeesatzlesen.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Wäre es verrückt, wenn ich dir meine Karte gebe? Falls du neugierig bist, meldest du dich. Falls nicht – kein Problem.</span></div><div class="dlg-result">✓ Kontaktdaten ✓ – niedrigschwellig, kein Druck.</div></div></div></div>`},{num:9,title:"Persönlichkeitstypen erkennen & anpassen",sub:"Analytiker, Harmoniker, Driver, Expressiver",content:`<div class="tip">Achte auf die <strong>ersten 30 Sekunden</strong>. Stellt die Person Rückfragen (Analytiker), nickt freundlich (Harmoniker), sagt "Und was bringt mir das?" (Driver), oder wird sofort begeistert (Expressiver)?</div><div class="type-grid"><div class="type-card analytiker"><span class="type-badge">🔬 Analytiker</span><h4>"Beweise es mir"</h4><p><strong>Erkennung:</strong> Fragt nach Details, skeptisch, spricht langsam und präzise</p><p><strong>Strategie:</strong> Daten betonen, Vergleich mit Persönlichkeitstests, "System statt Magie"</p><div class="best-close">"Ich schick dir eine sachliche Übersicht. Du entscheidest dann selbst."</div></div><div class="type-card harmoniker"><span class="type-badge">🤝 Harmoniker</span><h4>"Erzähl mir mehr"</h4><p><strong>Erkennung:</strong> Nickt viel, meidet Konflikte, freundlich-zurückhaltend</p><p><strong>Strategie:</strong> Sanfte Labels, viel Raum geben, nicht drängen</p><div class="best-close">"Keine Eile. Wenn du irgendwann neugierig bist, hier ist mein Kontakt."</div></div><div class="type-card driver"><span class="type-badge">⚡ Driver</span><h4>"Komm zum Punkt"</h4><p><strong>Erkennung:</strong> Direkt, ungeduldig, ergebnisorientiert, redet schnell</p><p><strong>Strategie:</strong> Kurz und konkret, schnell zum Punkt, Ergebnis betonen</p><div class="best-close">"15 Minuten. Drei konkrete Insights. Kostenlos. Wann passt's?"</div></div><div class="type-card expressiver"><span class="type-badge">✨ Expressiver</span><h4>"Das ist ja spannend!"</h4><p><strong>Erkennung:</strong> Begeistert, redet viel, springt zwischen Themen, offen</p><p><strong>Strategie:</strong> Energie spiegeln, spannende Stories, den "Wow-Moment" nutzen</p><div class="best-close">"Ich mach dir ein Chart – das wird dich umhauen! Gib mir deine Nummer!"</div></div></div>`},{num:10,title:"Körpersprache & Stimmführung",sub:"Das nonverbale Arsenal",content:`<div class="card"><h3>Die drei Stimm-Modi</h3><table class="data-table"><thead><tr><th>Stimm-Modus</th><th>Wann einsetzen</th><th>Wirkung</th></tr></thead><tbody><tr><td><strong>Late-Night-FM-Voice</strong><br><em>ruhig, tief, abwärts</em></td><td>Beim Spiegeln, Labeling, bei emotionalen Momenten, beim Close</td><td>Vertrauen, Autorität, Beruhigung</td></tr><tr><td><strong>Positive/Playful Voice</strong><br><em>leicht, aufwärts, lächelnd</em></td><td>Beim Smalltalk-Einstieg, bei Accusation Audits</td><td>Sympathie, Leichtigkeit, Humor</td></tr><tr><td><strong>Assertive Voice</strong><br><em>direkt, klar, neutral</em></td><td>Selten! Nur wenn jemand konkrete Infos will</td><td>Kompetenz, Klarheit – sparsam verwenden</td></tr></tbody></table></div><div class="grid2"><div class="card"><h3>Körpersprache-Essentials</h3><ul><li><strong>Offene Haltung:</strong> Keine verschränkten Arme</li><li><strong>Augenkontakt:</strong> 60–70 % der Zeit</li><li><strong>Kopfneigung:</strong> Leicht zur Seite beim Zuhören</li><li><strong>Nicken:</strong> Langsam, nicht hektisch</li><li><strong>Distanz:</strong> ~60–90 cm (Armeslänge)</li><li><strong>Synchronisierung:</strong> Tempo subtil anpassen</li></ul></div><div class="card"><h3>Diese Fehler vermeiden</h3><ul><li>Auf's Handy schauen während die Person spricht</li><li>Zu viel Energie → wirkt verzweifelt</li><li>Zurückweichen bei Skepsis → signalisiert Unsicherheit</li><li>Dominante Körpersprache → erzeugt Widerstand</li></ul></div></div><div class="highlight"><strong>Voss betont:</strong> Bis zu 93 % der Kommunikation ist nonverbal.</div>`},{num:11,title:"Kreative Zusatz-Techniken",sub:"Pattern Interrupts, Trial Balloons, Cold Reads",content:`<div class="card"><h3>1. Der Pattern-Interrupt-Opener</h3><p>Statt: <em>"Ich mache Astrologie"</em></p><ul style="margin-top:10px"><li>"Ich nutze Geburtskonstellationen für Persönlichkeitsprofile – wie ein <strong>psychologisches Röntgenbild</strong>."</li><li>"Ich bin eine Art Profiler – aber mit Geburtsdaten statt Tatorten."</li><li>"Stell dir Myers-Briggs vor, aber mit 10x mehr Datenpunkten."</li></ul></div><div class="card"><h3>2. Der Trial Balloon</h3><p>Erzähle beiläufig eine erfolgreiche Beratung als Geschichte:</p><div class="dialogue"><div style="font-size:13.5px;color:#374151;line-height:1.65">"Letzte Woche hatte ich eine Klientin, die seit Jahren in der falschen Branche gearbeitet hat. In ihrem Chart war klar zu sehen, dass ihre Stärken ganz woanders liegen. Innerhalb von zwei Monaten hat sie ihren Traumjob gefunden."</div></div><p style="font-size:13px;color:var(--muted)">Social Proof ohne Prahlerei. Pflanzt den Gedanken: "Ob mir das auch helfen könnte?"</p></div><div class="card"><h3>3. Das 3-Sekunden-Cold-Read</h3><div class="dialogue"><div class="dialogue-title">Gegenteil-Technik (funktioniert bei fast allen)</div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Du wirkst nach außen super organisiert und rational – aber ich wette, innerlich bist du viel emotionaler und kreativer, als die meisten denken.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Woher weißt du das?!</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Das ist ein klassisches Muster bestimmter astrologischer Konstellationen.</span></div></div><div class="tip"><strong>Wenn du falsch liegst:</strong> "Interessant – dann liegt es wahrscheinlich an einem anderen Einfluss in deinem Chart." → Sogar ein Fehlschuss wird zum Türöffner.</div></div><div class="card"><h3>4. Die Schnupper-Frage</h3><div class="dialogue"><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Sag mir einfach mal dein Geburtsdatum – nur Tag und Monat. Ich sage dir in 10 Sekunden etwas, das dich überraschen wird.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Okay… 14. März.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker you">Du</span><span class="dlg-text">Fische! Du hast wahrscheinlich eine extrem starke Intuition, aber gleichzeitig das Gefühl, dass du dich oft zu sehr von den Emotionen anderer mitreißen lässt.</span></div><div class="dlg-line" onclick="toggleLine(this)" style="cursor:pointer"><span class="dlg-speaker person">Person</span><span class="dlg-text">Okay… das ist tatsächlich krass.</span></div><div class="dlg-result">✓ Jetzt will die Person MEHR wissen. Der Close ist fast ein Selbstläufer.</div></div></div>`},{num:12,title:"Die Follow-up-Strategie",sub:"Vom Kontakt zum zahlenden Klienten",content:`<div class="card"><h3>Die 3-Touch-Sequenz</h3><p>Nach dem Erstkontakt drei strategisch platzierte Nachrichten, um die Beziehung zu vertiefen.</p></div><div class="card"><h4>Touch 1: Wert liefern (innerhalb von 24 Stunden)</h4><div class="copy-block"><pre id="touch1-text">Hi [Name], hier ist [dein Name] – wir haben uns gestern bei [Ort] unterhalten.
+
+Wie versprochen, drei Dinge die mir sofort aufgefallen sind:
+
+1) [Konkrete Stärke]
+2) [Typische Herausforderung]
+3) [Aktueller Transit/Timing-Hinweis]
+
+Trifft davon was zu?</pre><button class="copy-btn" onclick="copyBlock('touch1-text',this)">Kopieren</button></div></div><div class="card"><h4>Touch 2: Vertiefen (3–5 Tage nach Touch 1)</h4><div class="copy-block"><pre id="touch2-text">Hi [Name], kurzes Update: Diese Woche gibt es einen spannenden Transit, der besonders [Sternzeichen] betrifft.
+
+Falls du Lust hast, kann ich dir ein ausführlicheres Bild zeigen – in einem 20-Minuten-Gespräch. Kostenlos, kein Haken. Wäre das was?</pre><button class="copy-btn" onclick="copyBlock('touch2-text',this)">Kopieren</button></div></div><div class="card"><h4>Touch 3: Einladung (7–10 Tage, falls keine Antwort)</h4><div class="copy-block"><pre id="touch3-text">Hey [Name], ich hoffe, der Insight war hilfreich. Ich respektiere, wenn es gerade nicht passt.
+
+Falls du irgendwann neugierig wirst: Ich biete einmal im Monat eine kostenlose Mini-Session an (20 Min, per Video). Nächster Slot wäre am [Datum]. Wäre das was – oder lieber ein andermal?</pre><button class="copy-btn" onclick="copyBlock('touch3-text',this)">Kopieren</button></div></div><div class="card"><h3>Follow-up-Regeln</h3><ul><li><strong>Niemals mehr als 3 Nachrichten ohne Antwort.</strong></li><li><strong>Jede Nachricht muss Wert enthalten.</strong></li><li><strong>Zeitfenster:</strong> 10–12 Uhr oder 18–20 Uhr.</li><li><strong>Personalisiere immer.</strong> Keine Copy-Paste-Massennachrichten.</li></ul></div>`},{num:13,title:"Typische Fehler & wie du sie vermeidest",sub:"Was schiefläuft und wie du es besser machst",content:`<table class="err-table"><thead><tr><th>❌ Fehler</th><th>Warum es schadet</th><th>✅ Besser so</th></tr></thead><tbody><tr><td>Zu früh "Astrologie" sagen</td><td>Löst Skepsis-Filter aus, bevor Rapport besteht</td><td>Erst emotionale Brücke bauen</td></tr><tr><td>Zu viel erklären</td><td>Klingt nach Rechtfertigung; Überinformation</td><td>Weniger ist mehr. Neugier lässt du offen</td></tr><tr><td>Nicht zuhören</td><td>Person spürt, dass du nur auf den Close wartest</td><td>Wirklich zuhören. Die besten Übergänge kommen von der anderen Person</td></tr><tr><td>"Warum"-Fragen stellen</td><td>"Warum" klingt anklagend und erzeugt Abwehr</td><td>Immer "Was" und "Wie" verwenden</td></tr><tr><td>Druck ausüben</td><td>Aktiviert Reaktanz; Person zieht sich zurück</td><td>Tür immer offen lassen</td></tr><tr><td>Unpersönliches Follow-up</td><td>Copy-Paste-Nachrichten fühlen sich manipulativ an</td><td>Jede Nachricht an das konkrete Gespräch anknüpfen</td></tr><tr><td>Kein Follow-up machen</td><td>80 % des Geschäfts passiert im Follow-up</td><td>3-Touch-Sequenz konsequent umsetzen</td></tr><tr><td>Sich entschuldigen</td><td>"Sorry, das klingt komisch…" signalisiert: Du glaubst selbst nicht daran</td><td>Selbstbewusst und mit einem Lächeln erzählen</td></tr><tr><td>Gratis-Beratung geben</td><td>Zu viel kostenlos entwertet deine Arbeit</td><td>Im Smalltalk nur Appetizer geben</td></tr></tbody></table>`},{num:14,title:"Tracking & Optimierung",sub:"Deine persönliche Conversion-Pipeline",content:`<div class="card"><h3>Die Conversion-Pipeline</h3><div class="pipeline"><div class="pipeline-stage"><div class="ps-num">15</div><div class="ps-label">Gespräche/Woche</div><div class="ps-pct">Start</div></div><div class="pipeline-stage"><div class="ps-num">~10</div><div class="ps-label">Qualifizierte Gespräche</div><div class="ps-pct">70 %</div></div><div class="pipeline-stage"><div class="ps-num">~4</div><div class="ps-label">Kontaktdaten</div><div class="ps-pct">40 %</div></div><div class="pipeline-stage"><div class="ps-num">~3</div><div class="ps-label">Follow-up Antworten</div><div class="ps-pct">75 %</div></div><div class="pipeline-stage"><div class="ps-num">~1</div><div class="ps-label">Termine</div><div class="ps-pct">33 %</div></div><div class="pipeline-stage"><div class="ps-num">~0.5</div><div class="ps-label">Klienten</div><div class="ps-pct">50 %</div></div></div><div class="tip">15 Gespräche/Woche → ~2 neue Klienten/Monat. Bei 25+ Gesprächen: 4–6 Klienten/Monat.</div></div><div class="card"><h3>Wöchentliche Reflexion (5 Minuten)</h3><ol style="padding-left:20px;font-size:14px;line-height:2"><li>Welches Gespräch lief am <strong>besten</strong>? Was habe ich gesagt/getan?</li><li>Welches Gespräch lief am <strong>schlechtesten</strong>? Was würde ich ändern?</li><li>Welche <strong>Technik</strong> hat am besten funktioniert?</li><li>Wo habe ich mich <strong>unwohl</strong> gefühlt?</li><li>Was probiere ich <strong>nächste Woche Neues</strong> aus?</li></ol></div>`},{num:15,title:"Zusammenfassung: Die 5-Minuten-Formel",sub:"Alles auf einen Blick",content:`<div class="formula-steps"><div class="formula-step"><div class="fs-num">1</div><div class="fs-text"><div class="fs-title">Spiegeln + Labeln</div><div class="fs-desc">Emotionale Brücke bauen</div><div class="fs-time">30 Sek.</div></div></div><div class="formula-step"><div class="fs-num">2</div><div class="fs-text"><div class="fs-title">Kalibrierte Fragen</div><div class="fs-desc">Neugier wecken – "Was…" und "Wie…" statt "Warum"</div><div class="fs-time">1 Min.</div></div></div><div class="formula-step"><div class="fs-num">3</div><div class="fs-text"><div class="fs-title">Accusation Audit</div><div class="fs-desc">Einwände vorwegnehmen – Skepsis-Barriere abbauen</div><div class="fs-time">30 Sek.</div></div></div><div class="formula-step"><div class="fs-num">4</div><div class="fs-text"><div class="fs-title">Anker setzen</div><div class="fs-desc">Astrologie = Persönlichkeitsanalyse (nicht Horoskop)</div><div class="fs-time">1 Min.</div></div></div><div class="formula-step"><div class="fs-num">5</div><div class="fs-text"><div class="fs-title">Nein-Close</div><div class="fs-desc">Kontaktdaten sichern – "Wäre es völlig daneben, wenn…?"</div><div class="fs-time">30 Sek.</div></div></div><div class="formula-step"><div class="fs-num">6</div><div class="fs-text"><div class="fs-title">Follow-up-Hook</div><div class="fs-desc">Interesse aufrechterhalten – innerhalb von 24 Stunden</div><div class="fs-time">24 Std.</div></div></div></div><div class="week-grid"><div class="week-card"><h4>Woche 1</h4><p>Nur <strong>Spiegeln & Late-Night-Voice</strong>: In jedem Gespräch mindestens 3x spiegeln.</p><div class="week-goal">Stimme bewusst tiefer/ruhiger halten</div></div><div class="week-card"><h4>Woche 2</h4><p><strong>Labeling</strong> hinzufügen: Mindestens 2 Labels pro Gespräch.</p><div class="week-goal">"Es klingt/scheint/wirkt als ob…"</div></div><div class="week-card"><h4>Woche 3</h4><p><strong>Kalibrierte Fragen & Accusation Audit</strong>.</p><div class="week-goal">Niemals "Warum" verwenden</div></div><div class="week-card"><h4>Woche 4</h4><p><strong>Komplettes System + Close</strong>: Alle Techniken kombinieren.</p><div class="week-goal">Ziel: 3 Kontaktdaten diese Woche</div></div></div>`},{num:16,title:"Schnellreferenz-Karte",sub:"Zum Ausdrucken und Mitnehmen",content:`<div class="tip" style="margin-bottom:20px">Klicke auf <strong>"Drucken"</strong>, um die Referenzkarte zu speichern.</div><button onclick="openQref()" style="background:var(--navy);color:#fff;border:none;padding:11px 24px;border-radius:9px;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:24px">📋 Schnellreferenz öffnen & drucken</button><div class="card"><h3>🧠 Merkssätze</h3><ul style="list-style:none;padding:0"><li style="padding:8px 0;border-bottom:1px solid var(--border);font-size:14px">✦ Nicht überzeugen – verstehen.</li><li style="padding:8px 0;border-bottom:1px solid var(--border);font-size:14px">✦ Nicht präsentieren – fragen.</li><li style="padding:8px 0;border-bottom:1px solid var(--border);font-size:14px">✦ Nicht pushen – anziehen.</li><li style="padding:8px 0;border-bottom:1px solid var(--border);font-size:14px">✦ "That's right!" = Grünes Licht für den Close.</li><li style="padding:8px 0;border-bottom:1px solid var(--border);font-size:14px">✦ Ein "Nein" ist besser als ein unechtes "Ja".</li><li style="padding:8px 0;border-bottom:1px solid var(--border);font-size:14px">✦ 80 % des Geschäfts passiert im Follow-up.</li><li style="padding:8px 0;font-size:14px">✦ Jedes Gespräch ist Übung.</li></ul></div>`}];
+
+const CLOSES_DATA=[
+  {front:'Wie bitte ich um Erlaubnis, eine Mini-Analyse zu schicken?',back:'"Wäre es total unangebracht, wenn ich dir eine kostenlose Mini-Analyse schicke?"'},
+  {front:'Wie frage ich nach Follow-up-Berechtigung (sanft)?',back:'"Hast du etwas dagegen, wenn ich dir in ein paar Tagen eine Nachricht schreibe?"'},
+  {front:'Wie bitte ich um die Nummer druckfrei?',back:'"Ist es zu viel verlangt, wenn du mir dein Geburtsdatum gibst – nur für eine schnelle Einschätzung?"'},
+  {front:'Wie schlage ich einen 15-Minuten-Termin vor?',back:'"Wäre es zu aufdringlich, wenn wir einen 15-Minuten-Termin machen?"'},
+  {front:'Wie überrasche ich mit einem Mikro-Beweis?',back:'"Wäre es verrückt, wenn ich dir zeige, was ich in 3 Minuten über dich herausfinden kann?"'},
+  {front:'Wie biete ich die WhatsApp-Gruppe an?',back:'"Würde es dich stören, wenn ich dir meine WhatsApp-Gruppe empfehle? Kein Spam, nur Insights."'},
+];
+
+let cardStates={closes:{idx:0,flipped:false}};
+
+function initFlashcard(deck){
+  const d=cardStates[deck],data=CLOSES_DATA;
+  if(!data.length)return;
+  const el=document.getElementById(deck+'-card');
+  if(!el)return;
+  document.getElementById(deck+'-front').textContent=data[d.idx].front;
+  document.getElementById(deck+'-back').textContent=data[d.idx].back;
+  document.getElementById(deck+'-counter').textContent=`${d.idx+1} / ${data.length}`;
+  el.classList.toggle('flipped',d.flipped);
+}
+
+function flipCard(deck){cardStates[deck].flipped=!cardStates[deck].flipped;initFlashcard(deck);}
+function nextCard(deck){cardStates[deck].idx=(cardStates[deck].idx+1)%CLOSES_DATA.length;cardStates[deck].flipped=false;initFlashcard(deck);}
+function prevCard(deck){cardStates[deck].idx=(cardStates[deck].idx-1+CLOSES_DATA.length)%CLOSES_DATA.length;cardStates[deck].flipped=false;initFlashcard(deck);}
+
+let currentChapter=1;
+let done=new Set(JSON.parse(localStorage.getItem('done')||'[]'));
+
+function buildNav(){
+  const nav=document.getElementById('nav');
+  nav.innerHTML='';
+  CHAPTERS.forEach(ch=>{
+    const el=document.createElement('div');
+    el.className='nav-item'+(ch.num===currentChapter?' active':'')+(done.has(ch.num)?' done':'');
+    el.dataset.num=ch.num;
+    el.innerHTML=`<span class="nav-num">${done.has(ch.num)?'✓':ch.num}</span><span>${ch.title}</span>`;
+    el.onclick=()=>goTo(ch.num);
+    nav.appendChild(el);
+  });
+}
+
+function buildContent(){
+  const cont=document.getElementById('content');
+  cont.innerHTML='';
+  CHAPTERS.forEach(ch=>{
+    const div=document.createElement('div');
+    div.className='chapter'+(ch.num===currentChapter?' visible':'');
+    div.id='ch-'+ch.num;
+    div.innerHTML=`<div class="ch-header"><div class="ch-num">Kapitel ${ch.num} von ${CHAPTERS.length}</div><h2 class="ch-title">${ch.title}</h2><div class="ch-subtitle">${ch.sub}</div><button class="ch-done-btn${done.has(ch.num)?' done':''}" onclick="markDone(${ch.num},this)">${done.has(ch.num)?'✓ Abgeschlossen':'Als abgeschlossen markieren'}</button></div>${ch.content}`;
+    cont.appendChild(div);
+  });
+}
+
+function goTo(num){
+  document.querySelectorAll('.chapter').forEach(c=>c.classList.remove('visible'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('ch-'+num).classList.add('visible');
+  document.querySelector(`[data-num="${num}"]`).classList.add('active');
+  currentChapter=num;
+  window.scrollTo(0,0);
+  if(window.innerWidth<=900)closeSidebar();
+  if(num===7)setTimeout(()=>initFlashcard('closes'),100);
+}
+
+function markDone(num,btn){
+  if(done.has(num)){done.delete(num);btn.textContent='Als abgeschlossen markieren';btn.classList.remove('done');}
+  else{done.add(num);btn.textContent='✓ Abgeschlossen';btn.classList.add('done');}
+  localStorage.setItem('done',JSON.stringify([...done]));
+  buildNav();updateProgress();
+}
+
+function updateProgress(){
+  const pct=Math.round((done.size/CHAPTERS.length)*100);
+  document.getElementById('progress-fill').style.width=pct+'%';
+  document.getElementById('progress-pct').textContent=`${done.size} von ${CHAPTERS.length} Kapiteln`;
+}
+
+function switchTab(btn,tabId){
+  const parent=btn.closest('.card,.chapter');
+  if(!parent)return;
+  parent.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  parent.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  const tc=parent.querySelector('#tab-'+tabId);
+  if(tc)tc.classList.add('active');
+}
+
+function filterQuestions(cat,btn){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('#questions-table tbody tr').forEach(row=>{
+    row.style.display=(cat==='all'||row.dataset.cat===cat)?'':'none';
+  });
+}
+
+function copyBlock(id,btn){
+  navigator.clipboard.writeText(document.getElementById(id).textContent).then(()=>{
+    btn.textContent='✓ Kopiert!';btn.classList.add('copied');
+    setTimeout(()=>{btn.textContent='Kopieren';btn.classList.remove('copied');},2000);
+  });
+}
+
+function toggleLine(el){el.classList.toggle('hidden-answer');}
+
+function openQref(){document.getElementById('qref-modal').style.display='block';document.body.style.overflow='hidden';}
+function closeQref(){document.getElementById('qref-modal').style.display='none';document.body.style.overflow='';}
+document.getElementById('qref-modal').addEventListener('click',function(e){if(e.target===this)closeQref();});
+
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('show');
+}
+function closeSidebar(){
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+const SEARCH_INDEX=CHAPTERS.map(ch=>({num:ch.num,title:ch.title,sub:ch.sub,text:(ch.content||'').replace(/<[^>]+>/g,'').toLowerCase()}));
+
+function handleSearch(q){
+  const res=document.getElementById('search-results');
+  if(!q.trim()){res.style.display='none';return;}
+  const lq=q.toLowerCase();
+  const matches=SEARCH_INDEX.filter(ch=>ch.title.toLowerCase().includes(lq)||ch.sub.toLowerCase().includes(lq)||ch.text.includes(lq)).slice(0,6);
+  if(!matches.length){res.style.display='none';return;}
+  res.innerHTML=matches.map(ch=>`<div class="sr-item" onclick="goTo(${ch.num});document.getElementById('search').value='';closeSearch()"><div class="sr-title">Kap. ${ch.num}: ${ch.title}</div><div class="sr-ctx">${ch.sub}</div></div>`).join('');
+  res.style.display='block';
+}
+
+function closeSearch(){document.getElementById('search-results').style.display='none';}
+
+function startFlashcards(){
+  goTo(7);
+  setTimeout(()=>document.getElementById('closes-deck').scrollIntoView({behavior:'smooth'}),400);
+}
+
+buildNav();buildContent();updateProgress();
+setTimeout(()=>initFlashcard('closes'),200);
+</script>
+</body>
+</html>
